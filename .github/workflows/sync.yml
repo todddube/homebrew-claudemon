@@ -1,0 +1,29 @@
+name: sync
+
+# Copies Formula/claudemon.rb from todddube/claudeMon's main branch, the formula's one source of truth.
+# Edit the formula there, never here: a change made here is overwritten by the next sync.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the formula from claudeMon main
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/todddube/claudeMon/main/Formula/claudemon.rb -o "$RUNNER_TEMP/claudemon.rb"
+          grep -qx 'class Claudemon < Formula' "$RUNNER_TEMP/claudemon.rb"
+          cp "$RUNNER_TEMP/claudemon.rb" Formula/claudemon.rb
+      - name: Commit if it changed
+        run: |
+          git diff --quiet && { echo "already in sync"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "claudemon: sync from todddube/claudeMon@main"
+          git push
